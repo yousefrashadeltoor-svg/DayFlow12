@@ -28,6 +28,18 @@ if len(appearance_rows) != 1:
     raise SystemExit(f"Expected one appearance-setting row, found {len(appearance_rows)}")
 compose = compose.replace(appearance_rows[0], appearance_rows[0] + " }", 1)
 
+# The following accent color setting row also omits its item-lambda closing brace.
+accent_prefix = '            item { SettingLine(if (ar) "لون التمييز" else "Accent color", p) '
+accent_rows = [line for line in compose.splitlines() if line.startswith(accent_prefix)]
+if len(accent_rows) != 1:
+    raise SystemExit(f"Expected one accent-setting row, found {len(accent_rows)}")
+compose = compose.replace(accent_rows[0], accent_rows[0] + " }", 1)
+
+# Assert the two repaired settings rows are balanced before Gradle sees this source.
+settings_rows = [line for line in compose.splitlines() if line.startswith(appearance_prefix) or line.startswith(accent_prefix)]
+if len(settings_rows) != 2 or any(line.count("{") != line.count("}") for line in settings_rows):
+    raise SystemExit("Settings rows remain structurally unbalanced after repair")
+
 # Repair the Compose collection-card nesting and import scroll APIs used by dialogs.
 scroll_import = "import androidx.compose.foundation.text.KeyboardOptions"
 if scroll_import not in compose:
